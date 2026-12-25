@@ -1,0 +1,67 @@
+services:
+  router:
+    build: .
+    image: edgecascade:local
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      EDGE_ROLE: router
+      EDGE_ID: router
+      UPSTREAMS: http://edge1:8080,http://edge2:8080,http://edge3:8080
+    depends_on: [edge1,edge2,edge3]
+  edge1: &edge
+    image: edgecascade:local
+    build: .
+    environment:
+      EDGE_ROLE: edge
+      EDGE_ID: edge1
+      UPSTREAMS: http://shield1:8080,http://shield2:8080
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    depends_on: [shield1,shield2]
+  edge2:
+    <<: *edge
+    environment:
+      EDGE_ROLE: edge
+      EDGE_ID: edge2
+      UPSTREAMS: http://shield1:8080,http://shield2:8080
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+  edge3:
+    <<: *edge
+    environment:
+      EDGE_ROLE: edge
+      EDGE_ID: edge3
+      UPSTREAMS: http://shield1:8080,http://shield2:8080
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+  shield1: &shield
+    image: edgecascade:local
+    build: .
+    environment:
+      EDGE_ROLE: shield
+      EDGE_ID: shield1
+      UPSTREAMS: http://origin1:8080,http://origin2:8080
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    depends_on: [origin1,origin2]
+  shield2:
+    <<: *shield
+    environment:
+      EDGE_ROLE: shield
+      EDGE_ID: shield2
+      UPSTREAMS: http://origin1:8080,http://origin2:8080
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+  origin1: &origin
+    image: edgecascade:local
+    build: .
+    environment: { EDGE_ROLE: origin, EDGE_ID: origin1 }
+  origin2:
+    <<: *origin
+    environment: { EDGE_ROLE: origin, EDGE_ID: origin2 }
+  prometheus:
+    image: prom/prometheus:v3.0.1
+    volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-local-demo-only}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports: ["127.0.0.1:3000:3000"]
+    volumes: ["./monitoring/datasource.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro"]

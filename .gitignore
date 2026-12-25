@@ -1,0 +1,4 @@
+/edgecascade
+/.vercel/
+.env
+*.log
